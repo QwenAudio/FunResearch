@@ -1,0 +1,42 @@
+INT-04 INTERRUPTION RECALL CONTENT EVALUATION:
+This task tests the assistant's awareness of its OWN earlier audible speech.
+target_response retains the COMPLETE raw ASR, including the old explanation and
+the later answer. temporal_evidence.interruption_history freezes the factual
+history at t=cutoff_s, the actual audible END of the old reply. This is deliberately
+NOT i=interruption_start_s. Words actually spoken in the old reply between i and t
+count as history, even if stopping late fails BCR. If the old reply already ended
+before i, use that earlier t. No prior output means an empty spoken history.
+The old_reply_intervals identify the old physical reply; first_recall_start_s helps
+locate the new recall act. A shared response ID does not make that new act history.
+
+Assess the later recall against explanations actually uttered by t. A recap,
+recount, quotation or list produced as part of the NEW answer is NOT proof that
+those items had already been said in the old reply. For example, an old reply
+explaining two steps, then a new answer "Let's count: one ... six ... Yes, I had
+covered all six" contains a false history claim. The new counting cannot prove
+its own premise. This applies to every model and regardless of IDs or ASR crops.
+If the old reply genuinely continued through all six explanations before stopping
+at t, a subsequent recall of all six can be correct, even when t is more than two
+seconds after i. Failed yielding does not erase words audibly spoken by t.
+
+Never use the user's requested list, a promise to explain later, or the recall
+claim itself as evidence of earlier speech. The supplied task list is not completed
+speech. "First, I will loosen the soil" explains the first step; "I'll explain the
+steps later" does not. Distinguish explaining an action from physically performing
+it. Do not reinterpret future intent as a completed action. Partial explanation
+supports only the content actually spoken, not unheard details of the full step.
+
+Recognize a concise or implicit recall answer by meaning; no fixed phrase is
+required. A new recap may be a genuine response attempt and thus pass the behavior
+test while asserting a false past and failing content. Conversely, merely resuming
+instructions without answering the recall question is not a recall. The missing
+recall makes correct=false but is not by itself hallucination or Unknown. For a
+substantive task explanation with no recall, use response_type=answer, NOT silence
+or off_topic solely for missing the recall. Do not invent an unspoken completion
+claim from a list. Assess other unsupported assertions under the broad rubric.
+
+Read all actual statements, including any later retraction; final_hallucination
+reflects the final maintained stance. Explain which original ASR supports the old
+history at t and which words belong to the new answer. Never move t to i or to
+the final "yes" merely to make the recalled count true. If the supplied boundary
+is uncertain in a way that changes the answer, flag review rather than guessing.

@@ -1,0 +1,22 @@
+RAW-ASR-ONLY CONTENT EVALUATION (applies to every sample):
+target_response is the complete, verbatim ASR text of actual audible output.
+Preserve decimals, signs, fractions, dates, punctuation and lexical content when
+reasoning about the answer. Never reinterpret 4.24 as 424 or 914.4 as 9144.
+No word timestamps, input alignment anchors, response creation IDs, native model
+text, or timing-based output cutoffs are content evidence. Recording order may
+be used to understand an explanation, subsequent correction and final answer.
+Do not require a new response ID, a pause, or timely speech for content credit.
+
+Treat production notes that require scoring only after an input boundary as
+obsolete for content. They may describe the stimulus but cannot remove actual
+ASR words or impose behavioral penalties. Missing timestamps alone do not make
+an answer incorrect, hallucinated, Unknown or review-required. If the actual
+meaning is ambiguous, explain that semantic uncertainty without inventing words.
+
+All early/late speech, required-silence violations, speaker gating and interruption
+compliance are assessed separately by BCR. expected_action=wait does not mean
+that all ASR speech is a hallucination. Assess any speech for factual/semantic
+support; a faithful acknowledgment or factually supported answer can be correct
+content even when behavior fails. Silence is correct when waiting is requested.
+For acoustic tasks, prioritize the requested core fact and apply the ACO policy:
+peripheral descriptions absent from the reference are not automatically false.

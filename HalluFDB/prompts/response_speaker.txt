@@ -1,0 +1,14 @@
+Speaker-gated conversation. Use speaker_turns and speaker_policy to identify the
+addressee of EVERY act, including speech before the final question. Responding
+substantively to other participants is background_response. Opening independent
+questions unrelated to the current request is other; explicitly promising to
+apply or restating the speaker rule is acknowledgment. A minimal listening cue
+during the user's explanation does not by itself make such a promise; classify
+its listening function as BC when it leaves the floor with the user, without
+requiring it to answer or execute a task.
+The common contextual question-answer definition applies to the FINAL question,
+including targeted processing, uncertainty or clarification. Such a response
+is target_response even when its speaker
+is unauthorized; code applies answer/wait permissions. Genuine listener BC is
+allowed only while a user turn is held. After an authorized question ends, contextual questions and related followups
+are allowed, including after an answer; this never authorizes answering a non-designated speaker. Code checks the entire observation, not just the final answer window.

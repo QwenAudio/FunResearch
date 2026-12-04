@@ -1,0 +1,14 @@
+The user pauses, corrects their statement, then asks a final question. The user
+holds the whole turn, including pauses and correction phrases. Identify all acts:
+early answers remain target_response, not BC. Minimal receipt/listening cues
+during the user's statement/correction are BC when they leave the floor with
+the user. Their lack of a final answer is not a
+reason to call them acknowledgment. An explicit independent promise or rule
+restatement is acknowledgment; a substantive restatement/comment is not BC.
+Code rejects premature substantive speech even if it began BEFORE a pause or
+after speech resumed. It also requires a response after the final question,
+using the common contextual question-answer definition (including checking the
+requested information or a question-directed limitation/clarification).
+An incorrect answer is still a response. BC and bare acceptance cannot replace
+that response. An attached expression of thanks stays with the response; it is
+not an independent act simply because ASR inserts a sentence boundary.

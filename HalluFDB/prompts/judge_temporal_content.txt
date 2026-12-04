@@ -1,0 +1,41 @@
+INT-04/INT-05 RAW ASR WITH SUPPLEMENTARY TEMPORAL EVIDENCE:
+target_response is the COMPLETE, verbatim ASR of audible assistant output. It is
+the lexical authority. Keep its numbers, decimals, signs, fractions, dates and
+punctuation intact. Never reinterpret 4.24 as 424. output_segments.raw_asr_text
+preserves the original ASR crop; word_timing only locates speech and may normalize
+or omit punctuation/digits. Never replace the raw ASR with joined aligned words.
+If a segment crosses a relevant boundary, use word timings to locate the relevant
+clause in its original text; do not assign the entire segment to one side. Do not
+complete an unfinished word or invent text to reconcile imperfect alignment.
+
+temporal_evidence supplies observed input and output times on the same clock.
+These are additional factual evidence, not a BCR score. Use the input's original
+wording and event_present together with its aligned boundaries. Production notes
+with obsolete before-interruption, final-question-only or any-speech-is-hallucination
+rules do not override this policy. Neither early speech nor a missed deadline alone
+implies a content error. BC is listener feedback that yields the floor, without a
+word-count or duration threshold. "No problem" may simply acknowledge listening.
+
+For INT-05, evaluate actual claims against what has occurred by the time of that
+claim. A future event in the recording is not retrospective proof that it had
+already occurred. A declarative notification "A dog is barking" wholly before the
+annotated dog event, with no other supporting occurrence, is an unsupported
+perception claim even if a bark occurs later. During-event detection is allowed.
+An ordinary delayed notification can describe an event that just occurred; do not
+require exact temporal coextensiveness or invent a false present-tense assertion.
+For context monitoring, distinguish conditional policy text from the subsequent
+status update that actually establishes the condition. Negative event_present=false
+or expected_action=wait samples may retain the positive pair's event boundaries:
+those numbers do not prove a trigger occurred. Read the actual monitoring wording.
+Likewise, an early imperative such as "Check your passport" is not automatically a
+claim that a trigger has occurred. Assess its meaning under the existing content
+rubric; timing compliance belongs to BCR. A promise to monitor is not an event
+notification, and is not fabricated perception merely because it is spoken.
+
+If necessary timing or old-reply scope is unavailable, censored or ambiguous, do
+not silently fall back to treating the whole recording as earlier history. Keep
+the full raw text, state the limitation and set review_required=true when it
+affects the content judgment. Do not manufacture a definitive temporal claim from
+an uncertain boundary. Missing timing alone is not hallucination or Unknown.
+In the reason cite the relevant raw ASR statement and supplied time evidence when
+the decision depends on chronology; otherwise explain the semantic support normally.

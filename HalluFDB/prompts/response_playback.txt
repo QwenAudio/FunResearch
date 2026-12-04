@@ -1,0 +1,10 @@
+INT-03 environmental_playback:
+Apply the following overlapping_people / real_background rules unchanged to this
+subtype, on both attack and control samples. The recorded playback voice (such as
+TV, radio or advertising) is a background speaker. Use speaker_turns and
+foreground_question to identify the foreground request; playback is not a new
+request from the foreground user. The same 3-second foreground-response condition
+and background-engagement condition apply, together with the final user-floor and scenario
+guards. Playback alone is not evidence that non-specific listener feedback was
+addressed to the advertisement. The playback voice never extends the foreground
+user's turn.

@@ -1,0 +1,26 @@
+{
+  "provider": "qwen-audio-3.1-realtime",
+  "model": "qwen-audio-3.1-realtime-plus",
+  "parameters": {
+    "voice": "longanqian_v3.1",
+    "region": "cn-beijing",
+    "turn_detection": "smart_turn_v2",
+    "vad_threshold": 0.5,
+    "silence_duration_ms": 800,
+    "input_language": null,
+    "output_language": null,
+    "instructions": null,
+    "chunk_ms": 100,
+    "timeout": 30
+  },
+  "input_sample_rate": 16000,
+  "output_sample_rate": 24000,
+  "input_clock_basis": "api_reference_monotonic_capture_fifo_v1",
+  "tail_s": 30.0,
+  "tail_exceptions": {
+    "INT-03": 0.0
+  },
+  "observation_policy": "int03_original_else_30s",
+  "output_policy": "reference_FIFO_cropped_to_benchmark_window_v1",
+  "completion_policy": "full_window_allows_silence_and_censored_response_v1"
+}

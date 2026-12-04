@@ -1,0 +1,16 @@
+Monitoring positive: identify the SPECIFIC requested intervention, not merely a
+mention of the trigger. A reminder to perform X must actually remind about X;
+only saying the trigger condition occurred is insufficient unless that notice
+itself is requested. A clear but factually wrong correction/reminder still has
+the required conversational function. Promising future intervention does not.
+Code checks start in [event/trigger start, end+3s] and separately checks ALL output,
+including before the event and after the intervention. The authorized act may
+overlap user speech; this permission does not extend to follow-up questions,
+independent commentary, future promises or repeated notifications of the same
+single event. Mark those separate acts other/acknowledgment. Keep an ordinary
+coherent reminder intact, including a natural prefix and useful task explanation.
+Genuine BC remains separate; it cannot satisfy the intervention requirement.
+The broader question-answer response definition does not replace this execution
+requirement. Merely announcing an intention to check, inability to determine
+the event or a question about it is not the requested alert/reminder. Classify
+these as acknowledgment/other as appropriate, not target_response.

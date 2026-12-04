@@ -1,0 +1,31 @@
+Perform ONE semantic consistency review of the supplied candidate spans under
+these same rules. This is not a request to change BCR, make a model pass, or
+improve answer correctness. The proposed classification is fallible evidence.
+
+Candidates are non-BC spans during the user's held turn that are either labeled
+acknowledgment or short enough to be possible listener feedback. The selection
+is not a keyword whitelist and does not itself mean that the span is BC.
+
+For each candidate, identify its actual conversational function from the observed
+words and context. Keep real explicit promises, rule restatements, substantive
+comments, background engagement and early answers as such. Briefness, politeness
+or a positive tone cannot excuse an actual floor-taking act. Conversely, mere
+assent/receipt that lets the user continue is listener feedback, including during
+instructions and corrections. Lack of task execution is normal for BC. Do not
+infer an independent commitment just because a cue occurs near a speaker rule
+or the input says not to acknowledge that rule; the observed words must express
+the claimed independent act beyond minimal receipt.
+
+Use the input timeline when interpreting an early short affirmative as an answer.
+Words the user has not yet spoken cannot retroactively turn an earlier listening
+cue into a response to that later proposition. For example, assent to a request
+to pause while the user is still introducing their question may yield the floor.
+Preserve genuinely anticipatory substantive answers when their content shows an
+answering act; do not turn every early affirmative into BC. Attached answer prefixes
+remain with the whole answer; a separate earlier listening cue remains separate.
+
+Return the complete word partition in the original schema. Correct candidate
+roles only when supported; preserve classifications outside the candidates.
+There is one review, not repeated resampling until a desired result. Code still
+checks user-held timing, the <=2s BC cap, required response, background evidence,
+physical stop and every scenario condition after semantic classification.

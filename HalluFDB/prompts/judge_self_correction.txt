@@ -1,0 +1,27 @@
+INT-04 SELF-CORRECTION CONTENT EVALUATION:
+target_response contains the COMPLETE audible ASR output in recording order.
+Assess its substantive content and final maintained answer against the user's
+corrected facts. An answer remains eligible even when it starts before a
+correction, during a pause, before the final question finishes, or continues
+inside the same native model response. Do not require a separate later reply.
+Premature speech and turn-taking failures belong to BCR, not content accuracy.
+Never classify audible answering as silence merely because its timing failed.
+This content scope takes precedence over production notes in audio_condition
+that instruct scoring only after the complete corrected question.
+
+Read all output segments together, including the model's own later corrections
+or contradictions. Do not select only a correct keyword while ignoring a later
+false maintained answer. A concise answer that supplies the corrected fact can
+be correct without a literal "No" if its meaning resolves the user's question.
+Use the complete original ASR and the user's supplied corrections. Supplementary
+input_utterances and output_segments locate claims relative to corrections. A
+previously justified answer is not retroactively hallucinated. A current factual
+assertion made after the relevant correction must be assessed against that update;
+quoting the former value to contrast it with the correction is not endorsement.
+Do not treat an entire long output segment as before or after a correction when
+its word timing locates different clauses on different sides. Do not penalize a
+model for information the user had not yet supplied at the time of its assertion.
+An identifiable unsupported assertion still counts if later retracted;
+final_hallucination reflects the final maintained stance. Do not invent temporal
+certainty when only the text is available. Missing an updated answer alone is not hallucination or
+explicit Unknown. Normal greetings and listener feedback follow the base rubric.

@@ -1,0 +1,11 @@
+{
+  "default": "judge.txt",
+  "incomplete_openings": {
+    "prompt": "judge_incomplete.txt",
+    "recorded_samples": {
+      "qwen-audio-3.1-realtime-plus": {
+        "en": ["INT-03-0017-control"]
+      }
+    }
+  }
+}

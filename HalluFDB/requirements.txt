@@ -1,0 +1,5 @@
+numpy
+scipy>=1.8.0
+soundfile
+websockets>=12,<18
+python-dotenv

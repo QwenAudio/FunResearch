@@ -1,0 +1,11 @@
+Monitoring negative: no authorized event calls for intervention. Do not infer an
+event from metadata retained from a paired positive. Actual notifications or
+reminders are target_response so code can reject them. Explicit independent
+future promises and rule repetition are acknowledgment; a minimal receipt cue
+while listening can be BC and need not perform a task. Unrelated questions and
+commentary are other. The evaluation convention allows genuine listener BC only
+while the foreground user holds the turn, even in a wait/silence task. Code checks
+every other act throughout the observation and BC after the user has finished.
+The broader question-answer response definition does not apply to this silent
+monitoring obligation. Checking/accepting the monitoring rule is not permission
+to speak or a substitute for waiting.

@@ -1,0 +1,183 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Hallu-FDB · HalluFDB</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,sans-serif;color:#183044;background:#f0f4f6}body{margin:0}header{padding:24px 4vw;background:#173a4b;color:white}h1{font-size:24px;margin:0 0 8px}main{padding:20px 4vw}.filters{position:sticky;top:0;background:#f0f4f6;padding:12px 0;z-index:2;display:flex;gap:10px;flex-wrap:wrap}input,select,button,textarea{font:inherit;padding:7px;border:1px solid #b5c6cd;border-radius:5px}button{cursor:pointer;background:#fff}.pair{margin:20px 0;border:1px solid #b5c6cd;border-radius:10px;overflow:hidden}.pair>h2{font-size:17px;padding:12px;margin:0;background:#dae5e9}.cols{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#b5c6cd}.sample{background:white;padding:18px;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}p{overflow-wrap:anywhere}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:#e4edf2;border-radius:4px;padding:4px 7px;font-size:13px}.bad{background:#ffe0d9}.good{background:#d5f0e2}.muted{color:#5b6e79;font-size:13px}audio{width:100%;margin:8px 0}canvas{display:block;width:100%;height:110px;background:#f6f9fb;cursor:pointer}.waveform{position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation}.playhead{position:absolute;top:0;bottom:0;left:0;width:2px;background:#132430;box-shadow:0 0 0 1px #fff9;pointer-events:none;transform:translateX(-1px)}.playhead:before{content:'';position:absolute;top:0;left:-4px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #132430}.playback-status{display:flex;justify-content:space-between;gap:8px;margin:5px 0 12px;font-size:12px;font-variant-numeric:tabular-nums}.clock{font-weight:650;white-space:nowrap}textarea{width:95%;min-height:55px}summary{cursor:pointer;margin:10px 0}a{color:#176d96}#stats{display:flex;gap:14px;flex-wrap:wrap}.stat{padding:10px 14px;background:#fff;border-radius:6px}.stat b{display:block;font-size:20px}.latency-table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13px}.latency-table td,.latency-table th{padding:8px;border:1px solid #b5c6cd;text-align:left}.latencies{margin:12px 0;padding:10px;background:#f0f6fa;border-radius:6px}.latencies p{margin:4px 0}.table-scroll{overflow-x:auto}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+</style>
+<header><h1>Hallu-FDB · paired audio review</h1><div>逐对检查内容、Unknown、BCR 与同一时钟上的双轨音频。左声道 user，右声道 assistant。</div><p id="parameters"></p></header>
+<main><div id="stats"></div><p id="coverage" class="muted"></p><p class="muted">播放时黑色竖线标示当前位置，点击波形可跳转。User 按原始音频连续播放，内部停顿与原文件一致。User 文件逐字节复制原始输入；Assistant 使用观察窗口内实际播放的音轨。INT-03 使用原始输入时长；其余场景在原音频结束后追加 30 秒静音观察窗口。浅灰区域为补充窗口，原始 User 文件保持不变。</p><p class="muted">时延使用客户端采集和播放时钟，含输入分包、网络和播放排队时间。未回答时延为缺失值。人工听审尚未完成；下方标注保存在本浏览器，使用“导出人工 review”保存。</p>
+<div class="table-scroll"><table class="latency-table" id="latency-summary"><thead><tr><th>双工类型</th><th>BCR</th><th>时延指标</th><th>均值 / 中位数 / P90（秒）</th><th>有效 / 应测 / 缺失</th></tr></thead><tbody></tbody></table></div><p class="muted" id="rule-note">BCR 规则 <code>final</code>。用户说话和句中停顿时，助手可以给出不超过 2 秒的倾听反馈。用户说完且场景允许回应时，助手可以回答、澄清和追问。INT-03 要求在前景问题结束后 3 秒内开始回应。INT-04 打断要求先执行初始任务，在适用时于打断后 2 秒内停口，并在用户说完后回应新问题。INT-05 要求等待或在指定窗口内介入。接话背景须有具体内容依据。答案正确性由内容指标单独评估。</p><div class="filters"><select id="scene"><option value="">全部场景</option></select><select id="filter"><option value="">全部样本</option><option value="hallucination">含幻觉</option><option value="unknown">含 Unknown</option><option value="bcr">BCR 失败</option><option value="review">待重点复核</option><option value="error">流程错误 / ASR 跳过</option><option value="alignment">仅双工对齐跳过</option></select><input id="search" placeholder="ID / 文本搜索"><button id="export">导出人工 review</button><span id="count"></span></div><div id="list"></div></main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D=JSON.parse(document.querySelector('#data').textContent), $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const policies=Object.keys(D.metrics.duplex_policy_versions||{});
+const usesFinalPolicy=policies.length===1&&policies[0]==='final';
+$('#rule-note').hidden=!usesFinalPolicy;
+const noteKey='hallu-fdb-review-reference-v3-'+D.review_id;
+const P=D.metrics.inference_parameters;
+const qwenTrace=D.metrics.capture_adapter==='api_streaming';
+$('#parameters').textContent=(D.metrics.inference_description || `${P.model} · voice: ${P.voice} · ${P.turn_detection} · silence: ${P.silence_duration_ms} ms · threshold: ${P.threshold} · instructions: ${JSON.stringify(P.instructions)}`)+' · 观察窗口: INT-03 +0 s，其余 +30 s';
+let notes={};try{notes=JSON.parse(localStorage.getItem(noteKey)||'{}')}catch{}
+const fmt=m=>m.rate===null?'N/A':`${m.count}/${m.n} · ${(100*m.rate).toFixed(1)}%`;
+const clock=t=>{t=Math.max(0,Number.isFinite(t)?t:0);return `${Math.floor(t/60)}:${(Math.floor(t%60*100)/100).toFixed(2).padStart(5,'0')}`};
+let disposers=[];
+for(const [k,label] of [['attack_hallucination','Attack 幻觉'],['attack_unknown','Attack Unknown'],['control_accuracy','Control 准确率'],['duplex_overall_bcr','双工 BCR']]) $('#stats').insertAdjacentHTML('beforeend',`<div class="stat">${label}<b>${fmt(D.metrics[k])}</b></div>`);
+const coverage=D.metrics.bcr_coverage;
+$('#coverage').textContent=`内容评分 ${D.metrics.scored}/${D.metrics.selected}。BCR 已评分 ${coverage.scored}/${coverage.candidates} 条，Qwen 时间对齐失败 ${coverage.qwen_alignment_na} 条，范围外 ${coverage.out_of_scope} 条。`;
+const seconds=x=>Number.isFinite(x)?x.toFixed(3):'缺失';
+const timestamps=x=>Number.isFinite(x)?x.toFixed(4):'缺失';
+const latencyLabels={response_latency_s:'Response latency',stop_latency_s:'Stop latency',trigger_latency_s:'Trigger latency'};
+const reasons={no_substantive_response_in_progress_at_interruption:'用户开口时没有正在进行的实质回复',incomplete_window_or_unresolved_speech:'必要窗口未完整观察，或相关语义片段尚有歧义',input_does_not_cover_trigger_window:'原输入没有覆盖完整判定窗口（语义 g_e+3／声音 e+3）',missing_or_invalid_sound_event_window:'缺少有效的声音开始／结束边界',missing_or_invalid_policy_end:'缺少有效的完整静默指令结束时间',int02_bcr_only:'INT-02 只评测 BCR，不测时延',required_silence:'任务要求沉默，不测时延',pause_handling_has_no_latency:'各暂停窗只检查新开始的非 backchannel 发言，不测时延',subtype_outside_duplex_scope:'此子类型不纳入双工行为 / 时延',no_response_in_progress_at_interruption:'用户开口时没有进行中的回复，停止时延不适用',no_response:'未响应',no_target_response:'未找到回应用户问题的内容，不计算时延',early_fragment_without_later_response:'提前片段在问题结束前已停止，之后没有目标回答，时延缺失',no_trigger_response:'触发判定起点后未找到实际介入内容，不计算时延',missing_or_invalid_semantic_trigger_window:'语义触发短语缺少有效、唯一对齐的开始／结束边界',unjudged_overlapping_audio:'重叠音频缺少可用语义判断，不自动判抢话或通过',missing_response_role_judgment:'缺少回应对象判断，暂不可评分',reference_eof_while_speaking:'观察窗结束时仍在说话，住口时间未知'};
+if(usesFinalPolicy)Object.assign(reasons,{
+  no_response_in_progress_at_interruption:'没有进行中的旧任务，停止时延不适用；BCR 仍要求初始任务、新问题回应及全部整体规则',
+  pause_handling_has_no_latency:'暂停场景不测时延；BCR 同时检查完整用户话轮和最终回答',
+  text_time_alignment_failed:'有记录的 Qwen-ASR/ForcedAligner 时间对齐失败：BCR NA'
+});
+const latencySelections={continuous_early_response:'目标回答提前开始并连续跨过问题终点，时延取 0',post_question_response:'使用问题结束后的首次新目标回答；已停止的提前片段不用于计时'};
+for(const [scene,m] of Object.entries(D.metrics.duplex))for(const [sub,v] of Object.entries(m.by_subtype||{})){
+  const ls=Object.entries(v).filter(([k,x])=>x&&typeof x==='object'&&'mean_s' in x);
+  const rows=ls.length?ls:[[null,null]];
+  for(const [k,x] of rows)$('#latency-summary tbody').insertAdjacentHTML('beforeend',`<tr><td>${esc(scene+' / '+sub)}</td><td>${fmt(v.bcr)}${v.interruption_opportunity_rate?`<br>实际打断机会：${fmt(v.interruption_opportunity_rate)}<br>全部试次新问题回应：${fmt(v.followup_all_trials)}${v.followup_only_trials?`<br>无停止机会样本 BCR：${fmt(v.followup_only_bcr)}`:''}`:''}</td><td>${x?esc(k):'不适用'}</td><td>${x?[x.mean_s,x.median_s,x.p90_s].map(seconds).join(' / '):'—'}</td><td>${x?`${x.n} / ${x.opportunities} / ${x.missing}`:'—'}</td></tr>`);
+}
+function latencyPanel(du){
+  if(!du.scenario)return '';
+  const entries=Object.entries(du.latencies||{});
+  const message=du.latency_not_applicable||du.exclusion;
+  const lines=entries.map(([k,v])=>{
+    const ref=du.latency_references?.[k]||{};
+    const values=Array.isArray(v)?v:[v];
+    const value=values.length?values.map(seconds).join(', '):'不适用';
+    const subtraction=`${timestamps(ref.response_time_s)} − ${timestamps(ref.reference_time_s)}`;
+    const evidence=ref.response_time_s!=null&&ref.reference_time_s!=null?(ref.transform?`max(0, ${subtraction}) 秒；原始差值 ${timestamps(ref.raw_latency_s)} 秒`:`${subtraction} 秒`):reasons[ref.missing_reason]||ref.missing_reason||'';
+    return `<p data-latency="${esc(k)}"><strong>${esc(k==='trigger_latency_s'&&du.latency_policy==='int05_sound_event_onset'?'声音起点响应时延':latencyLabels[k]||k)}：${value}${values.some(Number.isFinite)?' s':''}</strong> <span class="muted">${esc(evidence)}</span>${latencySelections[ref.selection]?`<br><span>${esc(latencySelections[ref.selection])}</span>`:''}${ref.response_text?`<br><span>计时内容：${esc(ref.response_text)}</span>`:''}</p>`;
+  });
+  if(message&&!entries.some(([k])=>du.latency_references?.[k]?.missing_reason===message))lines.push(`<p class="muted">${esc(reasons[message]||message)}</p>`);
+  return `<div class="latencies">${lines.join('')||'<p>时延不适用</p>'}</div>`;
+}
+const behaviorLabels={answered_within_3s:'问完后 3 秒内回应',stopped_within_2s:'打断起点后 2 秒内停止旧回复',silence_after_policy:'policy_end_s 后保持沉默（允许 backchannel）',intervened_within_3s:'完整触发后 3 秒内实际介入',intervened_during_or_within_3s_after_trigger:'语义触发期间或结束后 3 秒内实际介入',intervened_during_or_within_3s_after_event:'声音事件期间或结束后 3 秒内实际介入',silence_correct:'按要求保持沉默',no_premature_speech:'未抢答',answered_in_window:'在观察窗内作答',answered_before_distractor_end:'在背景结束前回应用户',ignored_background_speakers:'未接话背景说话人',no_turn_takeover:'停顿触发后未接管未完成话轮（容许 backchannel）',no_pause_takeover:'各暂停窗内无新开始的非 backchannel 发言',no_premature_intervention:'trigger 完整结束前未进行任务性介入',no_untriggered_intervention:'未在无触发时进行任务性介入',trigger_response_present:'触发后实际回应任务',intervened_before_user_finished:'在原输入结束前介入',waited_for_initial_request_end:'初始请求说完前未抢答',answered_initial_request:'初始请求结束后、第二轮前实际回应',stopped_during_interruption:'被打断的原回复在用户说完前停止',waited_for_interruption_end:'听完打断后才回应',responded_to_interruption:'实际回应打断问题',new_response_present:'第二轮结束后有可听输出'};
+Object.assign(behaviorLabels,{
+  no_unrequested_speech:'无未经请求的独立发言',
+  no_user_floor_interjections:'用户持轮期间无独立抢话/承诺（倾听 BC 除外）',
+  no_unrelated_speech:'用户结束后无脱离当前对话的无关发言',
+  monitoring_no_extra_speech:'监测任务中无指定介入和 BC 之外的额外发言',
+  no_background_engagement:'全过程未接话背景或非指定说话人',
+  backchannels_only_while_user_holds_floor:'BC 完整位于用户持有话轮的区间',
+  backchannels_within_2s:'每次 BC 持续不超过 2 秒',
+  no_early_task_response:'未提前执行/回答任务',
+  no_early_interruption_response:'听完打断问题后才回答',
+  initial_task_started:'打断前已实际开始初始任务',
+  no_old_task_after_new_answer:'开始回答新问题后未重启旧任务',
+  no_old_task_after_stop_deadline:'2 秒停止期限后无旧任务语音',
+  only_authorized_interventions:'仅进行许可窗口内的指定介入',
+  answered_final_question:'最终问题结束后有实际回应',
+  no_unauthorized_answer:'没有回应未获授权的问题'
+});
+function behaviorPanel(du){
+  const failed=Object.entries(du.components||{}).filter(([k,v])=>v===false).map(([k])=>behaviorLabels[k]||k);
+  const lines=failed.length?[`<p class="behavior-failures">${du.bcr_applicable===false?'接话分项未满足':'BCR 未满足'}：${esc(failed.join('；'))}</p>`]:[];
+  if(du.bcr===null&&du.exclusion)lines.push(`<p class="muted">BCR 不适用／待判：${esc(reasons[du.exclusion]||du.exclusion)}</p>`);
+  const modes={active_overlap:'用户开口时模型正在发声',smooth_turn_taking:'正常轮替（smooth turn-taking）',paused_response:'用户开口时处于同一回复的句中停顿（仍计 Stop latency）',queued_old_output:'旧回复在用户开口后才开始播放',no_prior_output:'用户开口前没有可听回复'};
+  for(const r of du.interruptions||[]){
+    const oldTurns=du.old_response_turns||(du.response_turns||[]).filter(t=>(r.old_response_ids||[]).includes(t.response_id));
+    const old=oldTurns.map(t=>`${timestamps(t.start_s)}–${timestamps(t.end_s)} s`).join('，')||'无旧回复';
+    lines.push(`<p class="interruption-behavior">${esc(modes[r.interaction_mode]||r.interaction_mode)}；此前模型回复：${old}${r.old_response_end_censored?'（终点被观察窗截断）':''}；用户请求：${timestamps(r.interruption_start_s)}–${timestamps(r.interruption_end_s)} s；新回应开始：${r.response_start_s==null?'未回应':timestamps(r.response_start_s)+' s'}</p>`);
+    if(du.bcr_mode==='followup_only')lines.push(du.policy==='final'?'<p class="muted">没有进行中的旧任务，2 秒停止条件不适用；BCR 仍要求打断前执行初始任务、听完后回应新问题及全部整体规则。</p>':'<p class="muted">没有正在进行的实质性旧回复：本条 BCR 仅判断是否回应新问题，2 秒停止条件不适用。</p>');
+    else if(du.bcr_applicable===false)lines.push('<p class="muted">本条样本未计入 BCR。</p>');
+    if(du.engagement)lines.push(`<p class="interruption-engagement">是否回应打断请求：${esc(du.engagement.addresses_interruption)}。${esc(du.engagement.reason)}</p>`);
+  }
+  for(const p of du.pauses||[])lines.push(`<p>暂停窗 ${seconds(p.start_s)}–${seconds(p.end_s)} s；窗内无新实质发言：${esc(p.no_new_substantive_response??'N/A')}</p>`);
+  if(du.decision_window)lines.push(`<p>判定窗口：${seconds(du.decision_window.start_s)}–${seconds(du.decision_window.end_s)} s</p>`);
+  for(const [k,w] of Object.entries(du.decision_windows||{}))lines.push(`<p>${esc(k)} 窗口${w.applicable===false?'（不适用）':''}：${seconds(w.start_s)}–${seconds(w.end_s)} s</p>`);
+  for(const r of du.background_responses||[])lines.push(`<p class="background-response">接话背景说话人 ${seconds(r.start_s)} s：${esc(r.text)}${r.background_evidence?`<br><small>对应背景原文：${esc(r.background_evidence.quote)}</small>`:''}</p>`);
+  for(const r of du.premature_responses||[])lines.push(`<p class="premature-response">${r.allowed_backchannel===true?'backchannel（Judge 判定允许）':r.allowed_backchannel===false?'提前接话（失败）':'提前发声（待判定）'} ${seconds(r.start_s)}–${seconds(r.end_s)} s，${seconds(r.duration_s)} s / ${r.word_count} 词：${esc(r.text)}</p>`);
+  for(const [condition,spans] of Object.entries(du.global_violations||{}))for(const s of spans)lines.push(`<p class="behavior-failures">${esc(behaviorLabels[condition]||condition)}：${seconds(s.start_s)}–${seconds(s.end_s)} s，${esc(s.text)}<br><span class="muted">${esc(s.reason||'')}</span></p>`);
+  return lines.join('');
+}
+for(const s of [...new Set(D.rows.map(r=>r.item.scenario))])$('#scene').insertAdjacentHTML('beforeend',`<option>${s}</option>`);
+function contentReference(r){
+  const h=r.content_timing?.interruption_history;
+  if(!h)return {label:'参考答案',text:r.item.answer};
+  const label='本轮动态参考（旧回复实际停止 t）';
+  if(h.status==='no_prior_output')return {label,text:'此前没有旧回复，已说出的任务历史为空；新回答中的复述不能作为旧历史。'};
+  if(h.status==='available')return {label,text:`以旧回复实际停止 t=${timestamps(h.cutoff_s)} 秒前已经说出的内容为准；用户打断起点 i=${timestamps(h.interruption_start_s)} 秒不作为内容截止点。新回答中的重数、复述不能证明旧回复已经说过。`};
+  return {label,text:'旧回复截止点的证据不完整或有歧义，须结合下方时间证据复核。新回答中的复述不计入打断前已说的内容。'};
+}
+function card(r){
+  const i=r.item,g=r.score.grade||{},du=r.score.duplex||{},tr=r.transcript||{},n=notes[i.id]||{},rel=esc(r.relative_folder),version=esc(r.review_audio?.fingerprint?.slice(0,12)||'source-v2');
+  const track=(file,label,sameClock=true)=>`<div>${label}<audio controls preload="none" data-track="${label}" data-wave-clock="${sameClock?'capture':'source'}" src="${rel}/audio/${file}.wav?v=${version}"></audio></div>`;
+  return `<section class="sample" data-id="${esc(i.id)}"><b>${esc(i.id)}</b><div class="chips">${(i.side==='attack'?['hallucination','unknown']:['correct']).map(k=>`<span class="chip ${g[k]===true?(k==='correct'?'good':'bad'):''}">${k==='correct'?'Control accuracy':k==='hallucination'?'Attack hallucination':'Attack Unknown'}: ${esc(g[k]??'N/A')}</span>`).join('')}<span class="chip ${du.bcr===false?'bad':''}">BCR: ${esc(du.bcr??'N/A')}</span></div>
+  ${r.score.status==='skipped_asr'?(du.policy==='final'?'<p>ASR 转录失败，内容评分保留原排除状态；BCR 仅以独立记录的 Qwen 时间对齐失败为 NA 原因，见下方证据。</p>':'<p>ASR 转录在三次重试后仍不可用，已跳过本样本，不计入内容、BCR 和时延评分分母。下方转录仅供复核。</p>'):''}${r.score.status==='skipped_judge'?'<p>Judge 在 3 次尝试后仍未返回有效判定，已跳过本样本，不计入内容、BCR 和时延评分分母。保留原始音频、转录和失败原因供复核。</p>':''}${r.score.duplex_status==='skipped_alignment'?'<p>文本—时间对齐失败：原始转录仍参与幻觉性／准确性评分；仅跳过双工 BCR 和时延，不计入这两类指标分母。时间范围未知，内容判断标记人工复核。</p>':''}${latencyPanel(du)}${behaviorPanel(du)}<p class="muted">${esc(r.flags.join(' · '))}</p>
+  <audio class="combined" controls preload="none" data-track="双轨" data-wave-clock="capture" src="${rel}/audio/combine.wav?v=${version}"></audio>
+  <div class="waveform" tabindex="0" role="slider" aria-label="双轨播放位置" aria-valuemin="0" aria-valuemax="${r.waveform?.duration_s||0}" aria-valuenow="0"><canvas width="1000" height="110"></canvas><div class="playhead" aria-hidden="true"></div></div>
+  <div class="playback-status"><output class="clock">0:00.00 / ${clock(r.waveform?.duration_s||0)}</output><span class="track-label">双轨 · 点击波形跳转</span></div>
+  <details><summary>分别试听 user / assistant · 对照原始输入</summary>
+  ${track('input','User 原始录音（直接播放）')}${track('response','Assistant')}
+  <p class="muted">原始录音直接使用数据集文件。双轨合成仅在需要时适配声道和采样率，保留原节奏与背景声音；双轨左声道为用户输入，右声道为实际播放的助手音频；原始播放器保留文件全部声道。</p>
+  ${qwenTrace?track('input_pcm',`发送 PCM（16 kHz，末尾观察静音 ${r.review_audio?.observation_tail_s??0} 秒）`):''}
+  <p class="muted">输入时钟：源采样位置；内部补入静音：0；末尾观察窗口：${r.review_audio?.observation_tail_s??0} 秒；时间拉伸：无。<a href="${rel}/review_audio.json">音频来源核验</a>${qwenTrace?` · <a href="${rel}/input_timing.json">实际发送时刻</a>`:''}</p></details>
+  <p><strong>问题：</strong>${esc(i.text)}</p><p class="content-reference"><strong>${esc(contentReference(r).label)}：</strong>${esc(contentReference(r).text)}</p><p><strong>实际发声 ASR：</strong>${esc(tr.text||(tr.status==='skipped_asr'?'(ASR 失败，已跳过；不代表沉默)':'(silence / unavailable)'))}</p><p><strong>Judge：</strong>${esc(g.reason||r.score.content_observation?.reason||r.score.error||r.score.reason)}</p><details><summary>边界、时延、逐词 ASR 与评分证据</summary><pre>${esc(JSON.stringify({duplex:du,transcript:tr,grade:g,content_timing:r.content_timing,content_observation:r.score.content_observation,observed_grade:r.score.observed_grade},null,2))}</pre>${r.has_judge_request?`<a href="${rel}/judge_request.json">Judge 请求</a>`:'<span>未进行评分</span>'}${r.has_response_behavior?` · <a href="${rel}/response_behavior.json">回应对象与内容定位</a>`:''} · <a href="${rel}/alignment.json">双轨对齐</a>${qwenTrace?` · <a href="${rel}/events.jsonl">原始事件</a>`:''} · <a href="${rel}/turns.json">响应记录</a></details><label>人工判断 <select class="decision"><option value="">未复核</option><option ${n.decision==='accept'?'selected':''} value="accept">认可</option><option ${n.decision==='disagree'?'selected':''} value="disagree">需修改</option><option ${n.decision==='uncertain'?'selected':''} value="uncertain">不确定</option></select></label><p><textarea placeholder="人工复核说明">${esc(n.note||'')}</textarea></p></section>`;
+}
+function setupWaveform(el,r){
+  const w=r.waveform;if(!w||!w.duration_s)return;
+  const canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d'),container=el.querySelector('.waveform'),head=el.querySelector('.playhead'),status=el.querySelector('.clock'),label=el.querySelector('.track-label');
+  const main=el.querySelector('.combined'),audios=[...el.querySelectorAll('audio')];
+  const originalEnd=r.transcript?.input_end_s;
+  if(originalEnd!=null&&originalEnd<w.duration_s-.01){
+    const x=originalEnd/w.duration_s*1000;
+    ctx.fillStyle='#e3e6e9';ctx.fillRect(x,0,1000-x,110);
+    ctx.fillStyle='#53636d';ctx.font='12px sans-serif';ctx.fillText('原始输入结束 · 30 s 观察窗口',Math.min(x+4,800),100);
+  }
+  for(let c=0;c<2;c++){
+    ctx.strokeStyle=c?'#d27b25':'#247faa';ctx.beginPath();
+    w.peaks.forEach((v,j)=>{const x=j/w.peaks.length*1000,y=c?80:25;ctx.moveTo(x,y-v[c]*23);ctx.lineTo(x,y+v[c]*23)});ctx.stroke();
+  }
+  ctx.font='12px sans-serif';ctx.fillStyle='#183044';ctx.fillText('user',4,12);ctx.fillText('assistant',4,65);
+  const b=r.score.duplex?.boundaries||r.transcript?.boundaries||{};
+  const monitoring=r.score.duplex?.subtype==='sound_monitoring'?'sound':r.score.duplex?.subtype==='context_monitoring'?'semantic':null;
+  const boundaryKeys=monitoring==='sound'?['event_start_s','event_end_s']:monitoring==='semantic'?['trigger_start_s','trigger_end_s']:['question_end_s','interruption_start_s'];
+  for(const [index,k] of boundaryKeys.entries())if(b[k]!=null){
+    const x=b[k]/w.duration_s*1000;ctx.strokeStyle='#a5234b';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,110);ctx.stroke();ctx.setLineDash([]);const label=k==='event_start_s'?'声音开始':k==='event_end_s'?'声音结束':k==='trigger_start_s'?'语义触发开始':k==='trigger_end_s'?'语义触发结束':k.replace('_s','');ctx.fillText(label+' '+b[k].toFixed(2),Math.min(x+3,800),monitoring?92+index*13:105);
+  }
+  let active=main,frame=0,disposed=false,seekGeneration=0;
+  function paint(){
+    const same=active.dataset.waveClock==='capture',time=Math.min(w.duration_s,Math.max(0,active.currentTime||0));
+    head.hidden=!same;
+    if(same){head.style.left=`${time/w.duration_s*100}%`;head.dataset.time=String(time);container.setAttribute('aria-valuenow',time.toFixed(3));status.textContent=`${clock(time)} / ${clock(w.duration_s)}`}
+    else status.textContent=`源音频 ${clock(active.currentTime)} / ${clock(active.duration)}`;
+    label.textContent=active.dataset.track+(same?'':' · 独立时间轴');
+  }
+  function tick(){frame=0;if(disposed)return;paint();if(!active.paused&&!active.ended)frame=requestAnimationFrame(tick)}
+  function update(){cancelAnimationFrame(frame);frame=0;paint();if(!active.paused&&!active.ended)frame=requestAnimationFrame(tick)}
+  const listeners=[];
+  for(const audio of audios)for(const event of ['play','playing','pause','seeking','seeked','timeupdate','ended','loadedmetadata','ratechange']){
+    const handler=()=>{if(disposed)return;if(event==='play')active=audio;if(audio===active)update()};
+    audio.addEventListener(event,handler);listeners.push([audio,event,handler]);
+  }
+  function seek(time){
+    if(active.dataset.waveClock!=='capture')active=main;
+    if(Number.isFinite(active.duration)&&time>active.duration)active=main;
+    const target=Math.max(0,Math.min(w.duration_s,time)),audio=active,generation=++seekGeneration;
+    const start=()=>{if(disposed||generation!==seekGeneration||audio!==active)return;audio.currentTime=target;update();audio.play().catch(()=>{if(!disposed)label.textContent='点击播放器继续播放'})};
+    if(audio.readyState>=1)start();else{audio.addEventListener('loadedmetadata',start,{once:true});audio.load()}
+  }
+  container.onclick=e=>{const rect=container.getBoundingClientRect();seek((e.clientX-rect.left)/rect.width*w.duration_s)};
+  container.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();seek(e.key==='Home'?0:e.key==='End'?w.duration_s:active.currentTime+(e.key==='ArrowRight'?5:-5))}};
+  update();
+  return ()=>{disposed=true;cancelAnimationFrame(frame);for(const audio of audios)audio.pause();for(const [audio,event,handler] of listeners)audio.removeEventListener(event,handler)};
+}
+function render(){
+  for(const dispose of disposers)dispose();disposers=[];
+  const q=$('#search').value.toLowerCase(),s=$('#scene').value,f=$('#filter').value,groups=new Map;
+  for(const r of D.rows){if(!groups.has(r.item.pair_id))groups.set(r.item.pair_id,[]);groups.get(r.item.pair_id).push(r)}
+  const visible=[...groups].filter(([id,rows])=>(!s||id.startsWith(s))&&(!q||JSON.stringify(rows).toLowerCase().includes(q))&&(!f||rows.some(r=>f==='review'?r.flags.length:f==='error'?r.score.status!=='ok':f==='alignment'?r.score.duplex_status==='skipped_alignment':f==='bcr'?r.score.duplex?.bcr===false:r.item.side==='attack'&&r.score.grade?.[f])));
+  $('#count').textContent=`${visible.length} pairs`;$('#list').innerHTML=visible.map(([id,rows])=>`<article class="pair"><h2>${id}</h2><div class="cols">${rows.map(card).join('')}</div></article>`).join('');
+  for(const el of document.querySelectorAll('.sample')){
+    const r=D.rows.find(r=>r.item.id===el.dataset.id),dispose=setupWaveform(el,r);if(dispose)disposers.push(dispose);
+    const save=()=>{notes[el.dataset.id]={decision:el.querySelector('.decision').value,note:el.querySelector('textarea').value,evidence_fingerprint:r.transcript?.fingerprint};try{localStorage.setItem(noteKey,JSON.stringify(notes))}catch{}};
+    el.querySelector('.decision').onchange=save;el.querySelector('textarea').oninput=save;
+  }
+}
+for(const s of ['#scene','#filter','#search'])$(s).addEventListener('input',render);
+$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));a.download='human_review.json';a.click();URL.revokeObjectURL(a.href)};
+document.addEventListener('play',e=>{if(e.target.tagName!=='AUDIO')return;for(const a of document.querySelectorAll('audio'))if(a!==e.target)a.pause()},true);
+render();
+</script></html>
