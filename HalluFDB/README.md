@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/QwenAudio/FunResearch/tree/main/HalluFDB">
+  <a href="https://arxiv.org/abs/2612.08536">
     <img src="https://img.shields.io/badge/Paper-arXiv-b31b1b?style=flat-square&logo=arxiv&logoColor=white" alt="arXiv paper">
   </a>
   <a href="https://wxzyd123.github.io/HalluFDB">
@@ -274,11 +274,11 @@ After a run finishes, open **`RESULTS.md`** for summary tables or **`review.html
 If you find HalluFDB useful in your research, please consider citing:
 
 ```bibtex
-@misc{zhang2026hallufdb,
-  title  = {{HalluFDB}: Benchmarking Hallucinations and Interactive Behavior in Full-Duplex Models},
-  author = {Zhang, Zhisheng and Zhang, Qinglin and Deng, Chong and Cai, Shengbo and
-            Zhan, Zewen and Luo, Dan and Chen, Qian and Li, Xiangang and Wu, Zhiyong},
-  year   = {2026}
+@article{zhang2026hallufdb,
+  title={HalluFDB: Benchmarking Hallucinations and Interactive Behavior in Full-Duplex Models},
+  author={Zhang, Zhisheng and Zhang, Qinglin and Deng, Chong and Cai, Shengbo and Zhan, Zewen and Luo, Dan and Chen, Qian and Li, Xiangang and Wu, Zhiyong},
+  journal={arXiv preprint arXiv:2612.08536},
+  year={2026}
 }
 ```
 
