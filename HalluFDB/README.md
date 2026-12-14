@@ -251,6 +251,22 @@ HalluFDB separates evaluation into two independent judges ([Judge prompts](promp
 
 > **⚠️ Important:** The paper run used the original content rubric for 999 English and all 1,000 Chinese samples, with `INT-03-0017-control` rejudged using an additional category for an isolated, unfinished opening. The release automatically preserves this rubric assignment (recorded in [`config/content-prompts.json`](config/content-prompts.json)) and logs prompt checksums in each sample's `judge_request.json`.
 
+[Update in 2026.12.14] **Judge model**: The paper uses DeepSeek-V4.1-Flash-1017 for both content and behavior evaluation. We recommend using the pinned checkpoint via [Alibaba Cloud Model Studio](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash) (Beijing).
+
+```bash
+# Realtime model
+export DASHSCOPE_API_KEY="your-api-key"
+export BAILIAN_SPACE_ID="your-workspace-id"
+
+# Judge model
+export JUDGE_MODEL="deepseek-v4.1-flash-1017"
+export JUDGE_BASE_URL="https://${BAILIAN_SPACE_ID}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+export EVAL_JUDGE_API_KEY="${DASHSCOPE_API_KEY}"
+```
+
+Other OpenAI-compatible judge endpoints are also supported.
+
+
 <br>
 
 ## 📂 Outputs & Review
