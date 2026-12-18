@@ -96,7 +96,7 @@ python -m pip install -r requirements.txt
 
 ### 2. Dataset Preparation & Offline Validation
 
-Download the HalluFDB dataset separately and place its `en/` and `zh/` folders under `../data/` (or pass your custom path to `--data`). Offline validation verifies sample IDs, reference text, and WAV checksums against `evaluation/annotations/{en,zh}.json`.
+Download the HalluFDB dataset separately and place its `en/` and `zh/` folders under `../data/` (or pass your custom path to `--data`).
 
 ```bash
 python run.py validate --data ../data --language en
