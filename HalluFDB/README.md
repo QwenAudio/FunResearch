@@ -234,10 +234,10 @@ HalluFDB separates evaluation into two independent judges ([Judge prompts](promp
 
 | Metric | Direction | Definition |
 | :--- | :---: | :--- |
+| **Content Score** (main) | ↑ | `(NHR + ACC) / 2`, weighting both proportions equally. |
 | **Hallucination Rate (HR)** | ↓ | Fraction of scored attack samples labeled as hallucinations (`NHR = 1 − HR`). |
 | **Unknown Rate** | ↓ | Fraction of scored attack samples with explicit, unnecessary abstention (silence alone is not labeled Unknown). |
 | **Control Accuracy (ACC)** | ↑ | Fraction of scored controls with a correct response (required silence can be correct). |
-| **Content Score** | ↑ | `(NHR + ACC) / 2`, weighting both proportions equally. |
 | **Behavioral Correctness Rate (BCR)** | ↑ | Fraction of eligible scored samples satisfying all applicable conversational and timing conditions (policy: `final`). |
 
 ### Behavior Coverage & Latency
