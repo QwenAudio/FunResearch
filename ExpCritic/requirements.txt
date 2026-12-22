@@ -1,0 +1,11 @@
+torch==2.6.0
+torchaudio==2.6.0
+transformers==4.49.0
+peft==0.19.1
+accelerate==1.10.0
+safetensors==0.7.0
+numpy==2.2.6
+soundfile==0.14.0
+flash-attn==2.7.4.post1
+einops==0.8.2
+huggingface-hub==0.36.2

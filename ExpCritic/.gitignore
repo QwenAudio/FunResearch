@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+models/
+weights/
+*.log
+.env
+.env.*
+.netrc
+.ossutilconfig
+*.pem
+*.key
+*.url
+*.whl
