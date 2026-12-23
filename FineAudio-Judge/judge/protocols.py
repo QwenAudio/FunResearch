@@ -223,7 +223,12 @@ def parse_holistic_score(raw: str) -> tuple[int | None, str]:
             return score, "fenced_json"
     except json.JSONDecodeError:
         pass
-    match = re.search(r'["\']?score["\']?\s*:\s*(-?\d+(?:\.0+)?)', cleaned, flags=re.I)
+    # Validate the whole number, even when the JSON path rejected a fractional score.
+    match = re.search(
+        r'\bscore["\']?\s*:\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?!\w|\.\d)',
+        cleaned,
+        flags=re.I,
+    )
     if match and (score := valid(float(match.group(1)))) is not None:
         return score, "score_field_extracted"
     if re.fullmatch(r"\d{1,3}", cleaned) and (score := valid(int(cleaned))) is not None:
