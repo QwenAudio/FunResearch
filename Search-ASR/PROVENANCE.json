@@ -1,0 +1,21 @@
+{
+  "source": "installed ms-swift runtime snapshot",
+  "version": "4.1.3",
+  "upstream_git_commit": null,
+  "note": "The source directory has no .git; do not claim an upstream commit. Python sources checked against distribution RECORD.",
+  "modified_python_files": [
+    "swift/rollout/multi_turn.py"
+  ],
+  "plugin_original_sha256": "254ccd6c4ad6086e627b640f2e5eb9d290de4f42d01acb0c0dbb17b68ef69684",
+  "extracted_definitions": [
+    "SerperASRRefinerScheduler",
+    "SerperASRRefinerScheduler2Tool",
+    "SerperASRRefinerSchedulerNativeThink",
+    "SerperASRRefinerSchedulerToolRole",
+    "SerperASRTranscriptScheduler2Tool",
+    "_JsonlCache",
+    "_RagSearchMixin",
+    "_build_trajectory_text",
+    "_strip_think"
+  ]
+}

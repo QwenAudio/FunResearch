@@ -1,0 +1,14 @@
+# Source environment: Python 3.12; use an isolated venv/conda environment.
+# Install the local ms-swift package separately (see README).
+# Application requirements only. Provision the GPU stack separately.
+transformers==5.6.2
+qwen-omni-utils==0.0.9
+# Known-compatible ms-swift dependencies; avoid backtracking across Gradio releases.
+gradio==5.50.0
+pydantic==2.12.3
+fastapi==0.136.1
+trl==0.29.1
+peft==0.18.0
+datasets==3.6.0
+soundfile
+requests

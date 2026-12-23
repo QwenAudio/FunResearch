@@ -1,0 +1,21 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "web_search",
+      "description": "联网搜索，用于核对音频中读音相近但写法不确定的实体词的标准写法。query 用已确定的实体词提供少量上下文，搭配不确定部分的拼写（无音标），帮助搜索引擎定位。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "搜索关键词，建议「确定范围词 + 不确定片段」组合；中文不确定字可用拼音+类目；英文按读音拼写。"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  }
+]

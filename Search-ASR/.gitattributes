@@ -1,0 +1,2 @@
+runtime/benchmarks/** filter=lfs diff=lfs merge=lfs -text
+runtime/benchmarks/LICENSE.md !filter !diff !merge text

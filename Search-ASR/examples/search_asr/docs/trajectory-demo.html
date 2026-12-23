@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search-ASR · Inference trajectory</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; background: #faf8f2; color: #233b35; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; }
+    main { max-width: 1440px; margin: auto; }
+    .screen { display: block; width: 100%; height: auto; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 20px 0; }
+    button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 12px 18px;
+      background: transparent; color: #66736c; cursor: pointer; font: inherit; }
+    button:hover, button:focus-visible { color: #207a65; outline: 2px solid #207a65; outline-offset: 2px; }
+    button[aria-pressed="true"] { border-bottom-color: #207a65; color: #207a65; }
+    #play { background: #207a65; color: #faf8f2; border-radius: 4px; }
+    .steps { display: flex; flex-wrap: wrap; gap: 8px; }
+    .audio { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 18px 0;
+      border-top: 1px solid #d9ddd5; }
+    audio { width: min(460px, 100%); }
+    p { color: #66736c; line-height: 1.6; margin: 6px 0; }
+    a { color: #207a65; }
+    details { margin-top: 14px; padding: 18px 0; border-top: 1px solid #d9ddd5; }
+    summary { cursor: pointer; }
+    .transcript { color: #233b35; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    @media(max-width: 600px) { body { padding: 10px; } button { padding: 10px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1 class="sr">Search-ASR inference trajectory: Quin 3.8 Max to Qwen 3.8-Max</h1>
+  <img id="screen" class="screen" src="assets/trajectory-stage-1.png" width="1440" height="1360"
+    alt="Step 1: Listen to the benchmark audio. No reference transcript is provided to the model.">
+  <div class="controls">
+    <button id="play" type="button">Play trajectory</button>
+    <div class="steps" aria-label="Trajectory stages">
+      <button type="button" data-stage="0" aria-pressed="true">1 Listen</button>
+      <button type="button" data-stage="1" aria-pressed="false">2 Uncertainty</button>
+      <button type="button" data-stage="2" aria-pressed="false">3 Query</button>
+      <button type="button" data-stage="3" aria-pressed="false">4 Evidence</button>
+      <button type="button" data-stage="4" aria-pressed="false">5 Transcript</button>
+    </div>
+    <span id="status" class="sr" role="status" aria-live="polite">Step 1 of 5: Listen</span>
+  </div>
+  <div class="audio">
+    <span>Original benchmark audio</span>
+    <audio controls preload="metadata" src="../../../runtime/benchmarks/en/audio/87bc49573765ae7a2c1db56e.wav">
+      Your browser does not support audio playback.
+    </audio>
+    <span id="audio-error" hidden>Audio unavailable. Retrieve the benchmark assets with Git LFS.</span>
+  </div>
+  <p>Recorded trajectory from Appendix B.4.1. Presentation timing is illustrative, not measured inference latency.
+    Audio playback is independent of the walkthrough. No model or search API is called.</p>
+  <details>
+    <summary>Reasoning, transcript and source details</summary>
+    <p><strong>Turn 1 · reasoning published in the paper</strong></p>
+    <p class="transcript">The initial hypothesis contains "Quin 3.8 Max", which appears to be the name of an AI tool or model.
+      Its spelling is uncertain and needs to be verified through search.</p>
+    <p><strong>Turn 2 · reasoning published in the paper</strong></p>
+    <p class="transcript">The search results confirm that "Quin 3.8 Max" should be "Qwen 3.8-Max", a flagship Qwen model.
+      The spelling needs to be corrected. The rest is ordinary descriptive content and requires no changes.</p>
+    <p><strong>Final transcript</strong></p>
+    <p class="transcript">Political analysts noted that Qwen 3.8-Max coordinated a demanding research task across several sources,
+      synthesizing contradictory economic reports into a balanced briefing paper ahead of the international summit deadline.</p>
+    <p>The query, evidence and final transcript are taken from Search_ASR_ICLR_2027_arxiv_v2.pdf, pages 18–19.
+      Both reasoning turns reproduce the full English presentation in the paper. Two of five search results are shown;
+      the recorded snippets are not independently verified claims.
+      This example uses one Web call, no RAG calls, and two assistant turns.</p>
+    <p><a href="assets/trajectory-demo.json">Trajectory data</a> ·
+      <a href="assets/trajectory-demo.gif">README animation</a> ·
+      <a href="assets/trajectory-preview.png">Static preview</a></p>
+  </details>
+</main>
+<script>
+(() => {
+  const screen = document.getElementById('screen');
+  const play = document.getElementById('play');
+  const status = document.getElementById('status');
+  const buttons = [...document.querySelectorAll('[data-stage]')];
+  const times = [1040, 1920, 1120, 3120, 5200];
+  const labels = [
+    'Listen to the benchmark audio. No reference text is provided to the model.',
+    'Turn 1: the initial hypothesis contains the uncertain entity Quin 3.8 Max.',
+    'Call web_search with query: Quin 3.8 Max AI research tool.',
+    'Recorded search evidence supplies the spelling Qwen 3.8-Max. Two of five results are shown.',
+    'Turn 2: output the final transcript with Qwen 3.8-Max, preserving the surrounding content.'
+  ];
+  let stage = 0, running = false, timer;
+  for (let i = 1; i <= 5; i++) { const image = new Image(); image.src = `assets/trajectory-stage-${i}.png`; }
+  function show(value) {
+    stage = value;
+    screen.src = `assets/trajectory-stage-${stage+1}.png`;
+    screen.alt = `Step ${stage+1}: ${labels[stage]}`;
+    status.textContent = screen.alt;
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === stage)));
+  }
+  function stop() {
+    clearTimeout(timer); running = false;
+    play.textContent = stage === 4 ? 'Replay trajectory' : 'Play trajectory';
+  }
+  function schedule() {
+    timer = setTimeout(() => {
+      if (stage === 4) { stop(); return; }
+      show(stage+1); schedule();
+    }, times[stage]);
+  }
+  play.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    if (stage === 4) show(0);
+    running = true; play.textContent = 'Pause'; schedule();
+  });
+  buttons.forEach(button => button.addEventListener('click', () => {
+    show(Number(button.dataset.stage)); stop();
+  }));
+  document.querySelector('audio').addEventListener('error', () => {
+    document.getElementById('audio-error').hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

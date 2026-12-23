@@ -1,0 +1,32 @@
+{
+  "title": "Search-ASR",
+  "source": "Search_ASR_ICLR_2027_arxiv_v2.pdf, Appendix B.4.1, pages 18–19",
+  "kind": "Recorded paper trajectory; presentation timing is illustrative, not measured latency.",
+  "sentence_id": "0ac040b4ffbc75ba755cee7ed0c8ee52",
+  "audio": "../../../../runtime/benchmarks/en/audio/87bc49573765ae7a2c1db56e.wav",
+  "initial_entity": "Quin 3.8 Max",
+  "reasoning_turn1": "The initial hypothesis contains \"Quin 3.8 Max\", which appears to be the name of an AI tool or model. Its spelling is uncertain and needs to be verified through search.",
+  "reasoning_turn2": "The search results confirm that \"Quin 3.8 Max\" should be \"Qwen 3.8-Max\", a flagship Qwen model. The spelling needs to be corrected. The rest is ordinary descriptive content and requires no changes.",
+  "tool": "web_search",
+  "query": "Quin 3.8 Max AI research tool",
+  "evidence": [
+    {
+      "title": "Qwen3.8-Max: A New Bar for Coding and Cowork",
+      "snippet": "Qwen 3.8-Max scales to 2.4 trillion parameters, delivering comprehensive improvements across coding, work, research, and long-horizon tasks."
+    },
+    {
+      "title": "Qwen 3.8 Max IS OUT! Best Open Model? (Fully Tested)",
+      "snippet": "Qwen 3.8 Max---their newest flagship AI model, and it might just be the best open-weight ecosystem we've ever seen. research, visual reasoning, ..."
+    }
+  ],
+  "final_entity": "Qwen 3.8-Max",
+  "transcript": "Political analysts noted that Qwen 3.8-Max coordinated a demanding research task across several sources, synthesizing contradictory economic reports into a balanced briefing paper ahead of the international summit deadline.",
+  "web_calls": 1,
+  "rag_calls": 0,
+  "assistant_turns": 2,
+  "timeline_y": [209, 339, 579, 719, 1109],
+  "timeline_px_per_second": 125,
+  "stage_seconds": [1.04, 1.92, 1.12, 3.12, 5.2],
+  "frame_ms": 40,
+  "evidence_note": "Two of five recorded search results are displayed. These excerpts are replayed from the paper, not live Web results or independently verified factual claims. Both reasoning turns reproduce the full English presentation published in Appendix B.4.1, not unpublished raw model traces."
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "web_search",
+      "description": "联网搜索，用于核对音频中读音相近但写法不确定的实体词的标准写法。query 用已确定的实体词提供少量上下文，搭配不确定部分的拼写（无音标），帮助搜索引擎定位。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "搜索关键词，建议「确定范围词 + 不确定片段」组合；中文不确定字可用拼音+类目；英文按读音拼写。"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rag_search",
+      "description": "在内部实体词库中搜索发音相近的候选词，适用于核对不确定的专有名词（人名/品牌/型号/地名等）。query 只填不确定读音的关键词本身（用你最可能的猜测，中文或英文均可），不要附加已确定的上下文词。返回词库中与查询发音最接近的候选实体列表。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "只填不确定读音的关键词本身（用你的最佳猜测，中文或英文均可），不要附加已确定的上下文词（如「物业」「维生素」等）。"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  }
+]
