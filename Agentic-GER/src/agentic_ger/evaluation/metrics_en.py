@@ -7,7 +7,7 @@ from typing import Any, Iterable
 
 import kaldialign
 
-from agentic_ger.evaluation.metrics_zh import ErrorCounts, alignment_counts, segment_text
+from agentic_ger.evaluation.metrics_zh import ErrorCounts, alignment_counts, segment_text, timestamps_match
 from vendor.gsb_english_normalizer import normalize
 
 
@@ -75,7 +75,7 @@ def evaluate_record(
         hyp = hypothesis_segments[segment_id]
         ref_start, ref_end = float(ref["start"]), float(ref["end"])
         hyp_start, hyp_end = float(hyp["start"]), float(hyp["end"])
-        if abs(ref_start - hyp_start) > 0.01 or abs(ref_end - hyp_end) > 0.01:
+        if not timestamps_match(ref_start, hyp_start) or not timestamps_match(ref_end, hyp_end):
             raise ValueError(f"segment {segment_id} boundaries differ")
         if ref_end - ref_start <= min_duration:
             continue
