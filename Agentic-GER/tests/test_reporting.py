@@ -8,11 +8,40 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from agentic_ger.reporting.dashboard import write_link
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReportingTests(unittest.TestCase):
+    def test_dashboard_links_without_windows_symlink_privilege(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "original.wav"
+            target.write_bytes(b"audio")
+            link = root / "dashboard" / "clip.wav"
+            denied = OSError("symlink privilege not held")
+            denied.winerror = 1314
+            with patch.object(Path, "symlink_to", side_effect=denied):
+                write_link(link, target)
+                write_link(link, target)
+            self.assertTrue(link.samefile(target))
+            other = root / "other.wav"
+            other.write_bytes(b"other")
+            with self.assertRaises(FileExistsError):
+                write_link(link, other)
+            self.assertEqual(link.read_bytes(), b"audio")
+
+    def test_other_link_errors_are_not_masked(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "source.json"
+            target.write_text("{}", encoding="utf-8")
+            with patch.object(Path, "symlink_to", side_effect=PermissionError("read-only")):
+                with self.assertRaises(PermissionError):
+                    write_link(target.with_name("link.json"), target)
+
     def test_failed_recording_falls_back_in_both_languages(self) -> None:
         for language, script, reference, hypothesis, entity in (
             ("CH", "agentic_ger.evaluation.evaluate_zh", "人工智能", "人工智慧", "人工智能"),
