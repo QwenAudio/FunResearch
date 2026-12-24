@@ -3,7 +3,7 @@
 Search-ASR learns to search the Web, verify uncertain entity spellings, and
 transcribe emerging and long-tail entities faithfully to the audio.
 
-[Find paper on arXiv](https://arxiv.org/search/?searchtype=title&query=Search-ASR%3A+Training+Speech+Agents+to+Search+for+Entity-Aware+Speech+Recognition) · [Model weights](https://huggingface.co/Gatsby1984/Search-ASR) · [Benchmarks](runtime/benchmarks/) ·
+[arXiv paper](https://arxiv.org/pdf/2612.38649v1) · [Model weights](https://huggingface.co/Gatsby1984/Search-ASR) · [Benchmarks](runtime/benchmarks/) ·
 [Deployment](examples/search_asr/README.md) ·
 [Paper evaluation](examples/search_asr/evaluation/PAPER_EVAL.md)
 
@@ -130,6 +130,20 @@ normalization**, without fuzzy or semantic matching. Live search results can
 change over time. See the [paper evaluation guide](examples/search_asr/evaluation/PAPER_EVAL.md)
 for the four-server layout, or [standalone metrics](examples/search_asr/README.md#evaluation)
 for evaluation without the Judge API.
+
+## Citation
+
+```bibtex
+@misc{peng2026searchasrtrainingspeechagents,
+  title         = {{Search-ASR}: Training Speech Agents to Search for Entity-Aware Speech Recognition},
+  author        = {Yuezhang Peng and Hao-Xiang Xu and Yuxin Liu and Yunchong Xiao and Jiajun He and Wupeng Wang and Peixin Chen and Zhifu Gao and Xie Chen and Xiangang Li},
+  year          = {2026},
+  eprint        = {2612.38649},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.38649}
+}
+```
 
 ## License
 
