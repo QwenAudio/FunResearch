@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
@@ -11,6 +12,7 @@ import unittest
 from unittest.mock import AsyncMock
 from judge.judge import parse_yes_no
 from judge.protocols import (
+    batch_guided_json_regex,
     build_batch_rubric_prompt,
     build_holistic_messages,
     build_single_rubric_messages,
@@ -149,6 +151,16 @@ class SmokeTest(unittest.TestCase):
         self.assertIn("Reference prompt:\nA bell rings.", holistic[1]["content"])
         self.assertEqual(parse_holistic_score('{"score": 87}'), (87, "strict_json"))
         self.assertEqual(parse_holistic_score("101"), (None, "unparsed"))
+
+    def test_guided_labels_use_json_escaped_ids(self):
+        identifiers = ['铃声 "A"', r"path\bell", "tab\tid", "R[4].*"]
+        rubrics = [{"id": identifier, "question": "Bell?"} for identifier in identifiers]
+        labels = [{"id": identifier, "answer": "yes"} for identifier in identifiers]
+        response = json.dumps(labels, ensure_ascii=False)
+        pattern = batch_guided_json_regex(rubrics)
+        self.assertIsNotNone(re.fullmatch(pattern, response))
+        self.assertIsNone(re.fullmatch(pattern, response.replace("R[4].*", "R4")))
+        self.assertEqual([item["rubric_id"] for item in parse_batch_labels(response, rubrics)], identifiers)
 
     def test_batch_parser_rejects_incomplete_coverage(self):
         rubrics = [
