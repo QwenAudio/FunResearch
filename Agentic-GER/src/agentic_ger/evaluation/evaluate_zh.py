@@ -32,6 +32,22 @@ def load(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_batch_manifest(path: Path, tasks: int) -> list[dict[str, Any]]:
+    with path.open(encoding="utf-8") as stream:
+        rows = [json.loads(line) for line in stream if line.strip()]
+    if len(rows) != tasks:
+        raise SystemExit(f"batch reports {tasks} tasks, but manifest contains {len(rows)} rows")
+    seen: set[str] = set()
+    for row in rows:
+        run_id = row.get("run_id") if isinstance(row, dict) else None
+        if not isinstance(run_id, str) or not run_id.strip():
+            raise SystemExit("batch manifest requires a non-empty run_id for each recording")
+        if run_id in seen:
+            raise SystemExit(f"duplicate run_id in batch manifest: {run_id}")
+        seen.add(run_id)
+    return rows
+
+
 def write_json(path: Path, value: Any) -> None:
     path.write_text(
         json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -210,15 +226,7 @@ def main() -> None:
     if not (strict_complete or allowed_incomplete):
         raise SystemExit("the requested batch is not complete; evaluation refused")
 
-    rows = [
-        json.loads(line)
-        for line in (run_root / "manifest.jsonl").read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    if len(rows) != int(batch["tasks"]):
-        raise SystemExit(
-            f"batch reports {batch['tasks']} tasks, but manifest contains {len(rows)} rows"
-        )
+    rows = load_batch_manifest(run_root / "manifest.jsonl", tasks)
     domains = sorted({row["run_id"].split("#", 1)[0] for row in rows})
 
     domain_totals = {
