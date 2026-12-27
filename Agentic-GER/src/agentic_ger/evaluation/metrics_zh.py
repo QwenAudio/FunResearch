@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import asdict, dataclass
+from decimal import Decimal
+from math import isfinite
 from typing import Any, Iterable
 
 import kaldialign
@@ -47,6 +49,13 @@ class ErrorCounts:
         value = asdict(self)
         value.update(errors=self.errors, rate=self.rate)
         return value
+
+
+def timestamps_match(reference: float, hypothesis: float) -> bool:
+    """Allow up to 10 ms of drift, including the exact decimal boundary."""
+    if not (isfinite(reference) and isfinite(hypothesis)):
+        return False
+    return reference == hypothesis or abs(Decimal(str(reference)) - Decimal(str(hypothesis))) <= Decimal("0.01")
 
 
 def segment_text(segment: dict[str, Any], *, final: bool) -> str:
@@ -173,7 +182,7 @@ def evaluate_record(
         hyp = hypothesis_segments[segment_id]
         ref_start, ref_end = float(ref["start"]), float(ref["end"])
         hyp_start, hyp_end = float(hyp["start"]), float(hyp["end"])
-        if abs(ref_start - hyp_start) > 0.01 or abs(ref_end - hyp_end) > 0.01:
+        if not timestamps_match(ref_start, hyp_start) or not timestamps_match(ref_end, hyp_end):
             raise ValueError(f"segment {segment_id} boundaries differ")
         if ref_end - ref_start <= min_duration:
             continue

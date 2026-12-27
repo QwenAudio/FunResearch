@@ -7,12 +7,30 @@ import unittest
 
 from agentic_ger.agent import SchemaViolation, load_schema_json, validate_schema
 from agentic_ger.config import load_prompt_pack
+from agentic_ger.evaluation import metrics_en, metrics_zh
 from tools.prepare_data import aligned_segments
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class CoreTests(unittest.TestCase):
+    def test_segment_boundary_tolerance(self) -> None:
+        for metrics, text in ((metrics_en, "hello"), (metrics_zh, "你好")):
+            ref = {"segments": [{"id": 7, "start": 1.0, "end": 2.0, "text": text}]}
+            hyp = copy.deepcopy(ref)
+            hyp["segments"][0].update(start=1.01, end="1.990")
+            with self.subTest(language=metrics.__name__):
+                result = metrics.evaluate_record(ref, hyp, hypothesis_is_final=True)
+                self.assertEqual(result["segments"], 1)
+
+            for key, value in (("start", 1.0101), ("end", 1.9899), ("start", float("nan")),
+                               ("end", float("inf"))):
+                with self.subTest(language=metrics.__name__, key=key, value=value):
+                    hyp = copy.deepcopy(ref)
+                    hyp["segments"][0][key] = value
+                    with self.assertRaisesRegex(ValueError, "segment 7 boundaries differ"):
+                        metrics.evaluate_record(ref, hyp, hypothesis_is_final=True)
+
     def test_frozen_vendor(self) -> None:
         expected = {"gsb_chinese_normalizer.py": "926ea04cc2417b96c14345efb4a7a342794e162cad0e43901b0c00bf3b3ff88d",
                     "gsb_english_normalizer.py": "08dfb3f04120e19615b947d6dee822023921a52b8510c477a0ea9cd5cff19056"}
