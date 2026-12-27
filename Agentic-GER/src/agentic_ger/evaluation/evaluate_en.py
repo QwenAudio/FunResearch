@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agentic_ger.evaluation.evaluate_zh import accepted_patches, edit_distance, load, write_json
+from agentic_ger.evaluation.evaluate_zh import accepted_patches, edit_distance, load, load_batch_manifest, write_json
 from agentic_ger.evaluation.metrics_en import (
     add_result,
     empty_result,
@@ -186,15 +186,7 @@ def main() -> None:
     if not (strict_complete or allowed_incomplete):
         raise SystemExit("the requested batch is not complete; evaluation refused")
 
-    rows = [
-        json.loads(line)
-        for line in (run_root / "manifest.jsonl").read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    if len(rows) != tasks:
-        raise SystemExit(
-            f"batch reports {tasks} tasks, but manifest contains {len(rows)} rows"
-        )
+    rows = load_batch_manifest(run_root / "manifest.jsonl", tasks)
     evaluation_scope: dict[str, Any] = {"type": "full_batch"}
     if args.subset_manifest:
         subset_path = args.subset_manifest.resolve()
