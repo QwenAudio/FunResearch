@@ -25,6 +25,16 @@ from judge.scoring import aggregate_rubric_scores, normalized_yes_probability
 
 
 class SmokeTest(unittest.TestCase):
+    def test_holistic_score_does_not_accept_a_numeric_prefix(self):
+        for value in ("87.5", "100.01", "-0.5", "1e-2", "2e3"):
+            for raw in ('{"score": ' + value + '}', "Score: " + value):
+                with self.subTest(raw=raw):
+                    self.assertEqual(parse_holistic_score(raw), (None, "unparsed"))
+        self.assertEqual(parse_holistic_score("subscore: 87"), (None, "unparsed"))
+        self.assertEqual(parse_holistic_score("Score: 87.0."), (87, "score_field_extracted"))
+        self.assertEqual(parse_holistic_score('{"score": 0}'), (0, "strict_json"))
+        self.assertEqual(parse_holistic_score('```json\n{"score": 100}\n```'), (100, "fenced_json"))
+
     def test_llm_client_records_every_physical_attempt(self):
         from rubric_decomposition.llm_client import VllmJsonClient
         from rubric_decomposition.models import GeneratedQuestion
