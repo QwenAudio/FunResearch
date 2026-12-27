@@ -67,6 +67,8 @@ class Predictor:
         return results
 
     def predict_batch(self, records, top_k=5):
+        # read_manifest yields rows once. Keep this batch for the metadata pass.
+        records = list(records)
         if not records:
             return []
         items = [
