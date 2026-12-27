@@ -46,8 +46,17 @@ def ensure_symlink(link: Path, target: Path) -> None:
             return
         link.unlink()
     elif link.exists():
+        if target.is_file() and link.samefile(target):
+            return
         raise FileExistsError(f"refusing to replace non-symlink: {link}")
-    link.symlink_to(target)
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        # Windows can deny symlink creation to an ordinary user. Keep large
+        # recordings on disk only once when both paths are on the same volume.
+        if getattr(exc, "winerror", None) != 1314 or not target.is_file():
+            raise
+        link.hardlink_to(target)
 
 
 EXTRA_STYLE = r"""
