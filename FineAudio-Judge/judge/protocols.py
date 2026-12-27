@@ -183,7 +183,7 @@ def batch_guided_json_regex(rubrics: Iterable[dict[str, Any]]) -> str:
     whitespace = r"[ \t\r\n]{0,32}"
     items = [
         r'\{"id"'
-        + whitespace + r":" + whitespace + r'"' + re.escape(rubric_id(row)) + r'"'
+        + whitespace + r":" + whitespace + re.escape(json.dumps(rubric_id(row), ensure_ascii=False))
         + whitespace + r"," + whitespace + r'"answer"' + whitespace + r":" + whitespace
         + r'"(?:yes|no)"\}'
         for row in rows
